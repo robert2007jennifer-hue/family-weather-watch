@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="A private multi-location weather dashboard for the places that matter.">
+<link rel="manifest" href="manifest.json">
+<title>Family Weather Watch</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--panel2:#1b2940;--line:#2b3a52;--text:#edf4ff;--muted:#a9b8ce;--accent:#78c6ff;--good:#79d6a3;--warn:#ffd17b;--danger:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172943 0,#0b1220 58%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px max(16px,calc((100vw - 1100px)/2));padding-bottom:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#69c8ff,#3c79bd);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 25px #0005}
+h1{font-size:clamp(22px,4vw,30px);margin:0;letter-spacing:-.6px}.sub{color:var(--muted);margin:3px 0 0;font-size:13px}
+main{max-width:1100px;margin:auto;padding:10px 16px 48px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0 18px}
+button,.tab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 13px;font:inherit;cursor:pointer}
+button.primary{background:#267ab5;border-color:#398fca}button:disabled{opacity:.5;cursor:wait}
+.tabs{display:flex;gap:6px;background:#0e1929;border:1px solid var(--line);padding:5px;border-radius:14px}
+.tab{border:0;background:transparent;padding:8px 12px;color:var(--muted)}.tab.active{background:#29415f;color:white}
+.spacer{flex:1}.status{font-size:12px;color:var(--muted)}
+input{background:#0d1828;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:12px;font:inherit;min-width:0}
+.searchrow{display:flex;gap:8px;width:100%;max-width:560px}.searchrow input{flex:1}
+#searchResults{width:100%;display:grid;gap:6px}.result{width:100%;text-align:left;background:#17263b}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px;gap:10px}.sectionhead h2{font-size:17px;margin:0}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:13px}
+.card{background:linear-gradient(145deg,#18263b,#121d2e);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 10px 30px #0002;min-width:0}
+.cardtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.place{font-weight:700;font-size:16px}.coords{font-size:11px;color:var(--muted)}
+.remove{padding:5px 8px;font-size:12px;background:transparent;color:var(--muted)}
+.weatherline{display:flex;align-items:center;gap:12px;margin:14px 0 10px}.wxicon{font-size:42px;line-height:1}.temp{font-size:42px;line-height:1;font-weight:650;letter-spacing:-2px}.condition{color:var(--muted);font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{background:#0e1929;border-radius:11px;padding:9px}.metric b{display:block;font-size:15px}.metric small{color:var(--muted);font-size:11px}
+.hilo{font-size:13px;color:var(--muted)}.hourly{display:flex;gap:8px;overflow-x:auto;padding:9px 0 2px;scrollbar-width:thin}.hour{flex:0 0 58px;text-align:center;background:#0e1929;border-radius:10px;padding:8px 4px;font-size:11px}.hour .hi{font-size:18px;margin:4px 0}.rain{color:#8bd4ff}
+.alert{border-radius:12px;padding:10px 12px;margin-top:9px;background:#4a2027;border:1px solid #8c414b;font-size:12px}.alert strong{display:block;color:#ffd4d4}.noalert{font-size:12px;color:var(--good);margin-top:10px}
+.view{display:none}.view.active{display:block}
+#map{height:440px;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:#18263b}
+.mapnote{font-size:12px;color:var(--muted);margin:8px 2px}
+#radarMap{height:440px}
+.forecastday{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:9px 0;font-size:13px}.forecastday:first-child{border-top:0}
+.empty{border:1px dashed #42536e;border-radius:16px;padding:26px;text-align:center;color:var(--muted)}
+footer{max-width:1100px;margin:auto;padding:0 16px 30px;color:#8293aa;font-size:11px}
+.modalback{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:18px;z-index:1000}.modalback.show{display:flex}.modal{width:min(100%,440px);background:#17263b;border:1px solid var(--line);border-radius:18px;padding:18px}.modal h3{margin:0 0 12px}.modal input{width:100%;margin:6px 0}.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.leaflet-container{font:inherit}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17263b;color:#edf4ff}.leaflet-control-attribution{font-size:9px!important}
+@media(max-width:520px){header{padding:17px 15px 8px}main{padding:8px 12px 35px}.toolbar{gap:6px}.toolbar button{padding:9px 10px;font-size:13px}#map,#radarMap{height:360px}.metrics{gap:5px}.metric{padding:8px 6px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">☀️</div><div><h1>Family Weather Watch</h1><p class="sub">A little weather window into the places that matter.</p></div></div>
+</header>
+<main>
+ <div class="toolbar">
+  <div class="tabs" role="tablist">
+   <button class="tab active" data-view="cards">Cards</button>
+   <button class="tab" data-view="list">Compact</button>
+   <button class="tab" data-view="mapview">Map & radar</button>
+  </div>
+  <span class="spacer"></span><span id="updated" class="status">Weather not loaded yet</span>
+  <button class="primary" id="addBtn">＋ Add place</button>
+  <button id="refreshBtn">↻ Refresh</button>
+ </div>
+ <div id="searchArea" style="display:none">
+  <div class="searchrow"><input id="placeSearch" placeholder="Search a city, town, or ZIP code" autocomplete="off"><button class="primary" id="searchBtn">Search</button></div>
+  <div id="searchResults"></div>
+ </div>
+ <section id="cards" class="view active">
+  <div class="sectionhead"><h2>Saved places</h2><span class="muted" id="placeCount"></span></div>
+  <div id="cardGrid" class="grid"></div>
+ </section>
+ <section id="list" class="view">
+  <div class="sectionhead"><h2>Quick overview</h2><span class="muted">All saved places at a glance</span></div>
+  <div id="compactGrid" class="grid"></div>
+ </section>
+ <section id="mapview" class="view">
+  <div class="sectionhead"><h2>Family map</h2><span class="muted">Pins show your saved locations</span></div>
+  <div id="map"></div><p class="mapnote">Radar layer uses RainViewer. Map data © OpenStreetMap contributors. Tap a pin for current conditions.</p>
+  <div class="sectionhead"><h2>Precipitation radar</h2><span class="muted">Recent radar imagery</span></div>
+  <div id="radarMap"></div><p class="mapnote">Radar availability and update times depend on the RainViewer service. This is a visual aid, not an official warning source.</p>
+ </section>
+ <div class="sectionhead"><h2>About alerts</h2></div>
+ <div class="card" style="font-size:13px;color:var(--muted)">For U.S. locations, this app checks active National Weather Service alerts for each saved place. It displays all active alert types returned by the NWS, not just tornado warnings. Keep official emergency alerts enabled on your phone. This first version checks alerts when you open or refresh the app; it does not run continuously in the background.</div>
+</main>
+<footer>Weather forecasts: Open-Meteo. U.S. alerts: National Weather Service. Radar: RainViewer. Location list is stored on this device only. No family member tracking or account required.</footer>
+
+<div class="modalback" id="renameModal"><div class="modal"><h3>Rename this place</h3><input id="renameInput" maxlength="50"><div class="modalactions"><button id="cancelRename">Cancel</button><button class="primary" id="saveRename">Save</button></div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const $=s=>document.querySelector(s);
+const WMO={0:["Clear sky","☀️"],1:["Mainly clear","🌤️"],2:["Partly cloudy","⛅"],3:["Overcast","☁️"],45:["Fog","🌫️"],48:["Depositing rime fog","🌫️"],51:["Light drizzle","🌦️"],53:["Drizzle","🌦️"],55:["Dense drizzle","🌧️"],56:["Freezing drizzle","🌧️"],57:["Freezing drizzle","🌧️"],61:["Slight rain","🌦️"],63:["Moderate rain","🌧️"],65:["Heavy rain","🌧️"],66:["Freezing rain","🌧️"],67:["Heavy freezing rain","🌧️"],71:["Slight snow","🌨️"],73:["Moderate snow","❄️"],75:["Heavy snow","❄️"],77:["Snow grains","❄️"],80:["Rain showers","🌦️"],81:["Rain showers","🌧️"],82:["Violent rain showers","⛈️"],85:["Snow showers","🌨️"],86:["Heavy snow showers","❄️"],95:["Thunderstorm","⛈️"],96:["Thunderstorm with hail","⛈️"],99:["Thunderstorm with hail","⛈️"]};
+const defaults=[{name:"Eureka Springs, AR",label:"Home",lat:36.4012,lon:-93.7374}];
+let places=JSON.parse(localStorage.getItem("fww_places")||"null")||defaults;
+let data={},alerts={},mainMap=null,radarMap=null,radarLayer=null,renameIndex=-1;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function save(){localStorage.setItem("fww_places",JSON.stringify(places));renderAll()}
+function wx(code){return WMO[code]||["Conditions unavailable","🌡️"]}
+function timeLabel(t){return new Date(t).toLocaleTimeString([],{hour:"numeric"})}
+function dayLabel(t){return new Date(t).toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})}
+function renderAll(){ $("#placeCount").textContent=places.length+" place"+(places.length===1?"":"s");renderCards();renderCompact();if(mainMap)updateMap()}
+function renderCards(){
+ const root=$("#cardGrid");
+ if(!places.length){root.innerHTML='<div class="empty">No places saved yet. Choose <b>Add place</b> to get started.</div>';return}
+ root.innerHTML=places.map((p,i)=>{const d=data[i],a=alerts[i];if(!d)return `<article class="card"><div class="cardtop"><div><div class="place">${esc(p.label||p.name)}</div><div class="coords">${esc(p.name)}</div></div><button class="remove" onclick="removePlace(${i})">Remove</button></div><p class="muted">Loading weather…</p></article>`;
+ const c=wx(d.current.weather_code),daily=d.daily,hrs=d.hourly;
+ const hourHtml=hrs.time.slice(0,12).map((t,j)=>`<div class="hour"><div>${timeLabel(t)}</div><div class="hi">${wx(hrs.weather_code[j])[1]}</div><b>${Math.round(hrs.temperature_2m[j])}°</b><div class="rain">${Math.round(hrs.precipitation_probability[j]||0)}%</div></div>`).join("");
+ const alertHtml=a?.features?.length?a.features.map(f=>`<div class="alert"><strong>⚠ ${esc(f.properties.event||"Weather alert")}</strong>${esc(f.properties.headline||f.properties.description||"Active NWS alert")}</div>`).join(""):'<div class="noalert">✓ No active NWS alerts reported</div>';
+ return `<article class="card"><div class="cardtop"><div><div class="place">${esc(p.label||p.name)}</div><div class="coords">${esc(p.name)}</div></div><div><button class="remove" onclick="renamePlace(${i})">Rename</button><button class="remove" onclick="removePlace(${i})">✕</button></div></div>
+ <div class="weatherline"><div class="wxicon">${c[1]}</div><div><div class="temp">${Math.round(d.current.temperature_2m)}°</div><div class="condition">${c[0]}</div></div></div>
+ <div class="hilo">Feels like ${Math.round(d.current.apparent_temperature)}° · H ${Math.round(daily.temperature_2m_max[0])}° / L ${Math.round(daily.temperature_2m_min[0])}°</div>
+ <div class="metrics"><div class="metric"><b>${Math.round(d.current.relative_humidity_2m)}%</b><small>Humidity</small></div><div class="metric"><b>${Math.round(d.current.wind_speed_10m)} ${d.current_units.wind_speed_10m}</b><small>Wind</small></div><div class="metric"><b>${Math.round(daily.precipitation_probability_max[0]||0)}%</b><small>Rain chance</small></div></div>
+ <div class="sectionhead"><h2 style="font-size:13px">Next 12 hours</h2><span class="muted" style="font-size:11px">Temp · rain chance</span></div><div class="hourly">${hourHtml}</div>
+ <div class="sectionhead"><h2 style="font-size:13px">7-day outlook</h2></div>${daily.time.slice(0,7).map((t,j)=>`<div class="forecastday"><span>${dayLabel(t)}</span><span>${wx(daily.weather_code[j])[1]} ${Math.round(daily.temperature_2m_min[j])}° / ${Math.round(daily.temperature_2m_max[j])}°</span><span class="rain">${Math.round(daily.precipitation_probability_max[j]||0)}%</span></div>`).join("")}
+ ${alertHtml}</article>`;
+ }).join("");
+}
+function renderCompact(){const root=$("#compactGrid");if(!places.length){root.innerHTML='<div class="empty">Add a place to begin.</div>';return}
+ root.innerHTML=places.map((p,i)=>{const d=data[i],a=alerts[i],c=d?wx(d.current.weather_code):["Loading…","🌡️"];return `<article class="card" style="padding:12px"><div class="cardtop"><div><div class="place">${esc(p.label||p.name)}</div><div class="coords">${esc(p.name)}</div></div><div style="text-align:right"><div style="font-size:25px">${d?Math.round(d.current.temperature_2m)+"°":"—"}</div><div>${c[1]} ${c[0]}</div></div></div><div class="metrics"><div class="metric"><b>${d?Math.round(d.daily.temperature_2m_max[0])+"° / "+Math.round(d.daily.temperature_2m_min[0])+"°":"—"}</b><small>High / low</small></div><div class="metric"><b>${d?Math.round(d.daily.precipitation_probability_max[0]||0)+"%":"—"}</b><small>Rain chance</small></div><div class="metric"><b>${a?.features?.length||0}</b><small>Active alerts</small></div></div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="remove" onclick="renamePlace(${i})">Rename</button><button class="remove" onclick="removePlace(${i})">Remove</button></div></article>`}).join("");
+}
+async function loadPlace(p,i){
+ try{
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7`;
+ const r=await fetch(url);if(!r.ok)throw Error("Forecast request failed");data[i]=await r.json();
+ try{const ar=await fetch(`https://api.weather.gov/alerts/active?point=${p.lat},${p.lon}`,{headers:{"Accept":"application/geo+json"}});alerts[i]=ar.ok?await ar.json():{features:[]}}catch(e){alerts[i]={features:[]}}
+ }catch(e){data[i]=null;alerts[i]={features:[]};console.warn(e)}
+}
+async function refresh(){const b=$("#refreshBtn");b.disabled=true;$("#updated").textContent="Updating weather…";data={};alerts={};renderAll();await Promise.all(places.map(loadPlace));renderAll();$("#updated").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});b.disabled=false}
+async function searchPlaces(){const q=$("#placeSearch").value.trim();if(!q)return;$("#searchResults").innerHTML='<div class="muted">Searching…</div>';try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`);const j=await r.json();if(!j.results?.length){$("#searchResults").innerHTML='<div class="muted">No matching places found. Try a nearby city or ZIP code.</div>';return}
+ $("#searchResults").innerHTML=j.results.map((x,k)=>`<button class="result" onclick="addPlace(${k})">${esc(x.name)}${x.admin1?", "+esc(x.admin1):""}${x.country?", "+esc(x.country):""}</button>`).join("");window.searchResultsData=j.results;
+ }catch(e){$("#searchResults").innerHTML='<div class="muted">Could not search right now. Check your connection.</div>'}}
+async function addPlace(k){const x=window.searchResultsData[k];if(!x)return;const name=[x.name,x.admin1,x.country].filter(Boolean).join(", ");if(places.some(p=>Math.abs(p.lat-x.latitude)<.01&&Math.abs(p.lon-x.longitude)<.01)){alert("That location is already saved.");return}places.push({name,label:x.name,lat:x.latitude,lon:x.longitude});$("#searchArea").style.display="none";$("#placeSearch").value="";$("#searchResults").innerHTML="";save();await refresh()}
+function removePlace(i){if(!confirm("Remove "+(places[i].label||places[i].name)+" from this device?"))return;places.splice(i,1);save();refresh()}
+function renamePlace(i){renameIndex=i;$("#renameInput").value=places[i].label||places[i].name;$("#renameModal").classList.add("show");$("#renameInput").focus()}
+$("#saveRename").onclick=()=>{if(renameIndex>=0){places[renameIndex].label=$("#renameInput").value.trim()||places[renameIndex].name;save()}$("#renameModal").classList.remove("show")};
+$("#cancelRename").onclick=()=>$("#renameModal").classList.remove("show");
+$("#addBtn").onclick=()=>{$("#searchArea").style.display=$("#searchArea").style.display==="none"?"block":"none";if($("#searchArea").style.display==="block")$("#placeSearch").focus()};
+$("#searchBtn").onclick=searchPlaces;$("#placeSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchPlaces()});$("#refreshBtn").onclick=refresh;
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view));if(b.dataset.view==="mapview")setTimeout(initMaps,100)});
+function initMaps(){if(!window.L)return;if(!mainMap){mainMap=L.map("map").setView([36.4,-93.7],5);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(mainMap);radarMap=L.map("radarMap").setView([36.4,-93.7],5);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(radarMap);loadRadar()}updateMap();setTimeout(()=>{mainMap.invalidateSize();radarMap.invalidateSize()},150)}
+function updateMap(){if(!mainMap)return;mainMap.eachLayer(l=>{if(l instanceof L.Marker)mainMap.removeLayer(l)});const pts=[];places.forEach((p,i)=>{pts.push([p.lat,p.lon]);const d=data[i],w=d?wx(d.current.weather_code)[0]:"Weather loading";L.marker([p.lat,p.lon]).addTo(mainMap).bindPopup(`<b>${esc(p.label||p.name)}</b><br>${d?Math.round(d.current.temperature_2m)+"°F · "+w:"Weather loading"}`)});if(pts.length){if(pts.length===1)mainMap.setView(pts[0],7);else mainMap.fitBounds(pts,{padding:[25,25]});radarMap.fitBounds(pts,{padding:[25,25]})}}
+async function loadRadar(){try{const r=await fetch("https://api.rainviewer.com/public/weather-maps.json");const j=await r.json();const frames=j.radar?.past||[];if(!frames.length)return;const f=frames[frames.length-1];radarLayer=L.tileLayer(j.host+f.path+"/256/{z}/{x}/{y}/2/1_1.png",{opacity:.62,attribution:"Radar © RainViewer",tileSize:256});radarLayer.addTo(radarMap);L.control.layers(null,{"Radar":radarLayer}).addTo(radarMap)}catch(e){console.warn("Radar unavailable",e)}}
+renderAll();refresh();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
